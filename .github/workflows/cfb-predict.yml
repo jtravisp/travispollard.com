@@ -54,6 +54,15 @@ jobs:
           role-to-assume: arn:aws:iam::679878703800:role/cfb-data-publisher
           aws-region: us-east-1
 
+      # **The slate, again, because Monday's is three days old by now.** CFBD
+      # exchanges home and away after the fact: in 2026 it did so to an FCS
+      # playoff game and the Big Ten championship, both between Monday's capture
+      # and this run. The forecast was written for the wrong home side, against a
+      # line signed for the right one, and `cfb score` was red for three weeks.
+      # One call, and `cfb predict` now refuses if the two still disagree.
+      - name: Fetch the coming week's slate
+        run: uv run cfb fetch cfbd --resource games --in-progress
+
       # **The market lines for the week about to be forecast, so this job does not
       # depend on Monday's having succeeded.**
       #

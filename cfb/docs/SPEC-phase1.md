@@ -620,7 +620,12 @@ re-derived from `raw/` later.
 - A prediction with no matching result → **not** an error if the game has not been played, an error if it
   has. A postponed game is normal; a completed game with no result is a join that failed.
 - A prediction whose `home`/`away` disagree with the result's teams → `UnscoredGameError`. The id matched
-  and the teams did not, which means one of them is wrong.
+  and the teams did not, which means one of them is wrong. *Amended 2026-12-15:* CFBD can exchange the two
+  under an unchanged id after the forecast is written. A reviewed entry in
+  `data/crosswalk/games-reoriented-<season>.yaml` re-expresses the stored forecast from the real home side
+  (margin negated, probability complemented); `line_home` decides separately whether the stored line is
+  re-signed. An unrecorded swap still raises. `cfb predict` refuses a slate and a line that disagree about
+  who is home, which is how both 2026 cases got in.
 
 Nothing is dropped, nothing is warned about. A game silently vanishing from the scored set is the exact
 failure the accuracy page cannot survive.

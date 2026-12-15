@@ -9,6 +9,20 @@ no live run is `[~]`, not `[x]`.** Nothing in this phase has run against the rea
 every item below is at best `[~]` on that axis — the marks record whether the code and its tests
 exist, and the "verified by" column says what was actually run.
 
+## Where this stands (2026-12-15) — regular season over, two repairs, bowls not supported
+
+- **`cfb-score` red 2026-12-01, 12-08, 12-15.** CFBD exchanged home and away on Illinois State–Austin Peay
+  after the slate was captured; Indiana–UCLA was queued behind it in week 14. Both are recorded in
+  `games-reoriented-2026.yaml`. Thursday now refetches the slate and refuses a line signed for the other
+  side. Weeks 13–15 were rehearsed on a copy of the bucket: 102 games, replay agrees.
+- [ ] **Rescore production after this merges, not before.** Scored rows gained `home_away_corrected`, and
+      the previous reader forbids unknown fields: dispatch `cfb-score`, then `cfb-refresh`.
+- **`cfb-sagarin` red 2026-12-02, 12-08.** The site reversed its redirect. Captured by hand 12-15. The page
+  between week 13 and week 15 was never captured and is gone; weeks 14 and 15 were forecast with week 13's
+  HFA and carry one Sagarin margin each.
+- **Weeks 1–15 against the market**, 802 priced games: MAE 12.79 to the market's 12.20, ATS 404-386-12.
+- [ ] **Postseason**: proposal in `POSTSEASON.md`. First playoff game 2026-12-19 01:00Z.
+
 ## Where this stands (2026-10-16) — in season, week 07, nothing broken
 
 A health review, not a build session. No code changed. Since 2026-09-21 the live record has

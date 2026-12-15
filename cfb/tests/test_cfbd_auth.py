@@ -14,12 +14,12 @@ facts about an AWS account, not about this code. The seam exists precisely so th
 body is the call.
 
 **The scheme does not carry over from Sagarin, and that is the point.**
-``fetch_page`` pins Sagarin to plain HTTP because the site 302s HTTPS down to
-HTTP and a client that upgrades loops forever. Carrying that rule across would
-put a bearer token on the wire in the clear. CFBD is a normal JSON API over TLS,
-so this fetcher pins the other way -- and refuses to send at all if the scheme is
-ever anything but https, because "the request failed" is a recoverable Sunday and
-"the key was transmitted in plaintext" is a key that has to be rotated.
+``fetch_page`` pins whichever scheme Sagarin's site serves, which was plain HTTP
+until late 2026. Carrying that rule across would put a bearer token on the wire
+in the clear. CFBD is a normal JSON API over TLS, so this fetcher refuses to
+send at all if the scheme is ever anything but https, because "the request
+failed" is a recoverable Sunday and "the key was transmitted in plaintext" is a
+key that has to be rotated.
 
 **The key must not appear anywhere a human or a log reader can see it.** SPEC 5.3
 requires the status and body of every non-2xx to be logged, which means the

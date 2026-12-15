@@ -230,9 +230,10 @@ re-partitioned later by copy — nothing under `raw/` is deleted, so the origina
 
 ### 4.1 Fetch
 
-- URL pinned to `http://sagarin.com/sports/cfsend.htm`. httpx with `follow_redirects=False`. A redirect to
-  HTTPS is a `FetchError`, not something to follow — the site 302s HTTPS to HTTP and a client that upgrades
-  loops forever.
+- URL pinned to `https://sagarin.com/sports/cfsend.htm`. httpx with `follow_redirects=False`. Any redirect
+  is a `FetchError`, not something to follow. *Amended 2026-12-15:* this was `http://` while the site 302d
+  HTTPS down to HTTP; by 2026-12-02 it had reversed and HTTP answered 301 to HTTPS. The pin is the rule and
+  the scheme is a fact about the site.
 - Timeout 30s connect + read. **Three requests at most — the initial one plus two retries — with backoff
   2s then 8s between them.** Retry on timeout, connection error, and 5xx. Do not retry 4xx.
 - Total failure: no snapshot written, `FetchError` raised, workflow red. There is a full day of margin

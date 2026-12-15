@@ -1,0 +1,38 @@
+# Home/away corrections for the 2026 season (SPEC-phase1 5.2).
+#
+# CFBD exchanged the two teams under an unchanged game id after the slate was
+# captured, so the stored forecast names the wrong home side. `cfb score` refuses
+# such a game unless it is recorded here. See src/cfb/crosswalk/orientation.py.
+#
+#   home, away   as played, canonical slugs
+#   line_home    the home side of the /lines record the stored market_line came
+#                from. Check it in raw/: the line may already be the right way round
+#
+# Append only.
+
+401934098:
+  season: 2026
+  week: "13"
+  home: austin-peay
+  away: illinois-state
+  line_home: austin-peay
+  note: >-
+    FCS first round, moved from Hancock Stadium to Governors Stadium. /games
+    captures through 2026-11-24T012924Z list Illinois State at home; from
+    2026-11-26T214845Z they list Austin Peay, who won 37-30. The
+    2026-11-26T204338Z forecast used the old slate with the
+    2026-11-26T204336Z lines, whose record reads "Austin Peay -2.5", home
+    Austin Peay. The earlier 2026-11-23 generation stored no line.
+
+401869534:
+  season: 2026
+  week: "14"
+  home: indiana
+  away: ucla
+  line_home: indiana
+  note: >-
+    Big Ten championship, neutral site, so only the nominal home side changed.
+    The 2026-12-01T004713Z slate lists UCLA at home; from 2026-12-04T080546Z it
+    is Indiana, who won 31-21. The 2026-12-04T072741Z forecast used the old
+    slate with the 2026-12-04T072740Z lines, whose record reads "Indiana -14",
+    home Indiana.

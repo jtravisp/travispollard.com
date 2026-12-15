@@ -155,6 +155,20 @@ class SupersessionError(CfbError):
     """
 
 
+class OrientationError(CfbError):
+    """The committed home/away correction record is malformed (SPEC-phase1 5.2)."""
+
+
+class StaleSlateError(CfbError):
+    """The slate and the lines disagree about who is at home.
+
+    Both are joined on the game id, which survives a home/away swap, so a spread
+    signed for one orientation would be stored against the other and nothing
+    downstream could tell. It happened twice in 2026, both times because the
+    slate was days older than the lines.
+    """
+
+
 class UnratedTeamError(CfbError):
     """A game named a canonical team the ratings do not hold (SPEC-phase1 3.4).
 

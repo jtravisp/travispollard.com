@@ -42,10 +42,12 @@ from cfb.crosswalk import load as load_crosswalk
 from cfb.elo import SCHEMA_VERSION, Game, constants_of
 from cfb.elo import predict as forecast
 from cfb.elo.state import previous_state
-from cfb.errors import ReplayError, ShadowRoleError, UnmappedTeamError
+from cfb.errors import ReplayError, ShadowRoleError, StaleSlateError, UnmappedTeamError
 from cfb.models import Manifest, SagarinSnapshot, validating
 from cfb.sources import (
     HFA_COLUMN,
+    RawGame,
+    RawGameLines,
     hfa_at,
     hfa_manifests,
     market_line_for,
@@ -490,6 +492,10 @@ def predict_week(
         # Joined on the game id, for SPEC-phase1 5.1's reasons: a game moves week
         # for weather and the two sources disagree about who is home at a neutral
         # site, and the id survives both. A game no book priced is simply absent.
+        # What the id does *not* survive is the two captures disagreeing about who
+        # is home, because the spread is signed for the home side.
+        if raw.id in lines:
+            _refuse_reversed_line(raw, lines[raw.id], resolver)
         market = market_line_for(lines[raw.id]) if raw.id in lines else None
         games.append(
             PredictedGame(
@@ -542,6 +548,22 @@ def predict_week(
             )],
             games=games,
         )
+
+
+def _refuse_reversed_line(raw: RawGame, record: RawGameLines, resolver: Crosswalk) -> None:
+    """Raise unless the slate and the lines name the same home and away teams."""
+    slate = (resolver.from_cfbd(raw.home_team), resolver.from_cfbd(raw.away_team))
+    quoted = (resolver.from_cfbd(record.home_team), resolver.from_cfbd(record.away_team))
+    if slate == quoted:
+        return
+    raise StaleSlateError(
+        f"game {raw.id}: the slate has {slate[1]} at {slate[0]} and the lines have "
+        f"{quoted[1]} at {quoted[0]}. A spread is signed for its home team, so storing "
+        f"this one would invert it. The older capture is usually the wrong one; fetch "
+        f"both again and re-run:\n"
+        f"  uv run cfb fetch cfbd --resource games --in-progress\n"
+        f"  uv run cfb fetch cfbd --resource lines --in-progress"
+    )
 
 
 def write_predictions(store: SnapshotStore, log: PredictionLog) -> str:

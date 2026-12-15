@@ -1,6 +1,6 @@
 """Parse section 1 of Jeff Sagarin's college football ratings page.
 
-The page (http://sagarin.com/sports/cfsend.htm) is fixed-width text inside a
+The page (https://sagarin.com/sports/cfsend.htm) is fixed-width text inside a
 ``<pre>`` block and has three sections: teams by rating, conference averages, then
 teams grouped by conference. **Section 3 reprints every team**, byte-identical, so
 a whole-page parse returns all 266 teams twice and reports no error at all. Only
