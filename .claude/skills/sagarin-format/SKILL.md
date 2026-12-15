@@ -2,11 +2,11 @@ Parsing rules and known traps for Jeff Sagarin's college football ratings page a
 
 Sagarin ratings page format
 
-Source: http://sagarin.com/sports/cfsend.htm. Fixed-width text inside a <pre> block on an old page. It can change shape without warning, which is why every rule below exists.
+Source: https://sagarin.com/sports/cfsend.htm. Fixed-width text inside a <pre> block on an old page. It can change shape without warning, which is why every rule below exists.
 
 Fetching
 
-The scheme matters. The site 302s HTTPS to HTTP. A client that upgrades HTTP to HTTPS will loop forever. Pin the scheme to HTTP explicitly and do not let the client upgrade. requests and httpx are fine as long as you do not force TLS.
+The scheme matters, and it has changed. Until late November 2026 the site 302d HTTPS to HTTP; since 2026-12-02 at the latest, HTTP answers 301 to HTTPS and HTTPS serves the page. Pin the URL to HTTPS and do not follow redirects, so the next reversal is a red run that names the new location.
 
 Snapshot before parsing. Write the raw bytes to S3 on every pull, date-partitioned, immutable. Never parse-and-discard. This gives replay when the parser improves and accumulates into a dataset that exists nowhere else.
 

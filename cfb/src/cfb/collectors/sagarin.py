@@ -73,7 +73,12 @@ from cfb.storage import SnapshotStore
 
 __all__ = ["SOURCE_URL", "check_freshness", "decode_page", "fetch_page", "fetch_sagarin"]
 
-SOURCE_URL = "http://sagarin.com/sports/cfsend.htm"
+#: **HTTPS since 2026-12.** Through 2026-11-24 the site 302d HTTPS down to HTTP,
+#: so this was pinned to ``http://``. By 2026-12-02 it had reversed: HTTP answers
+#: 301 to HTTPS and HTTPS serves the page. The pin is the rule, not the scheme --
+#: if it flips again ``fetch_page`` goes red naming the new location, and this
+#: line is the fix.
+SOURCE_URL = "https://sagarin.com/sports/cfsend.htm"
 
 #: SPEC 4.1. Connect and read both 30s; write and pool follow rather than being
 #: left at the httpx default, because a stall in either is the same outage.
@@ -128,11 +133,11 @@ def fetch_page(
 ) -> bytes:
     """Fetch the Sagarin page (SPEC 4.1). Raw bytes, or ``FetchError``.
 
-    **The scheme is pinned and a redirect is never followed.** sagarin.com 302s
-    HTTPS back to HTTP, so a client that upgrades ping-pongs until it exhausts
-    its redirect limit -- and the failure it eventually reports names the limit,
-    not the cause. ``follow_redirects=False`` turns that into one request and one
-    honest error.
+    **The scheme is pinned and a redirect is never followed.** sagarin.com has
+    redirected in both directions -- HTTPS to HTTP until late 2026-11, HTTP to
+    HTTPS since -- and a client that chased it would hide the change or loop.
+    ``follow_redirects=False`` turns it into one request and one honest error that
+    names where the page went.
 
     Retries cover the failures a second attempt can actually fix: a timeout, a
     connection that never established, a 5xx. A 4xx is a decision the server has
@@ -171,8 +176,8 @@ def fetch_page(
                     raise FetchError(
                         f"{SOURCE_URL} redirected {response.status_code} to "
                         f"{response.headers.get('location')!r}; the scheme is pinned and "
-                        f"redirects are not followed (SPEC 4.1) -- sagarin.com 302s HTTPS "
-                        f"back to HTTP and a client that upgrades loops forever"
+                        f"redirects are not followed (SPEC 4.1). If the page has moved for "
+                        f"good, confirm it by hand and update SOURCE_URL"
                     )
                 if response.is_success:
                     return response.content

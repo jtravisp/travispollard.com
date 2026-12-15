@@ -58,9 +58,8 @@ __all__ = [
     "ssm_secret",
 ]
 
-#: HTTPS, and that is not a contradiction with Sagarin's pinned HTTP. That pin is
-#: about a site that 302s HTTPS down to HTTP; CFBD is a normal JSON API over TLS
-#: and a bearer token must never go out over plaintext.
+#: HTTPS, whatever Sagarin's scheme is this year. CFBD is a normal JSON API over
+#: TLS and a bearer token must never go out over plaintext.
 BASE_URL = "https://api.collegefootballdata.com"
 
 #: SPEC 5.1. The 26th request in a run raises.
@@ -131,12 +130,12 @@ def http_fetch(
 ) -> Callable[[str, dict], httpx.Response]:
     """The production ``fetch`` callable for ``CfbdClient``.
 
-    **HTTPS, and the scheme is checked before every send.** Sagarin is pinned to
-    plain HTTP because that site 302s HTTPS down to HTTP and a client that
-    upgrades loops forever; carrying that rule here would put a bearer token on
-    the wire in the clear. So this pins the other way and refuses to send at all
-    if the base URL is ever not https. A refused request costs a Sunday that CFBD
-    history can backfill. A transmitted key costs a rotation.
+    **HTTPS, and the scheme is checked before every send.** Sagarin's
+    page has been served over plain HTTP and may be again; following it there
+    costs nothing, while here it would put a bearer token on the wire in the
+    clear. So this refuses to send at all if the base URL is ever not https. A
+    refused request costs a Sunday that CFBD history can backfill. A transmitted
+    key costs a rotation.
 
     Redirects are not followed, for the same reason: a 3xx could hand the
     ``Authorization`` header to another host. The response comes back to

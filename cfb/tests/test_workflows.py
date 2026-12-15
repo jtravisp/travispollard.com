@@ -199,6 +199,15 @@ class TestCfbPredictOrdering:
             document, "cfb predict"
         )
 
+    def test_the_slate_is_refetched_before_the_lines_and_the_forecast(self):
+        """Forecasting from Monday's slate put two 2026 games on the wrong home
+        side, each against a line signed for the right one.
+        """
+        document = named("cfb-predict.yml")
+        slate = index_of(document, "--resource games --in-progress")
+        assert slate < index_of(document, "--resource lines --in-progress")
+        assert slate < index_of(document, "cfb predict")
+
     def test_it_fetches_the_coming_week_not_the_closed_one(self):
         """`--in-progress` resolves `coming_week`. Without it the fetch resolves
         `last_completed_week` and archives the lines of a week already played --

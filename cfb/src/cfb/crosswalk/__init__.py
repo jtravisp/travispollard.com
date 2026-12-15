@@ -25,6 +25,12 @@ from typing import Literal
 
 import yaml
 
+from cfb.crosswalk.orientation import (
+    Orientation,
+    Orientations,
+    load_orientations,
+    orientations_path,
+)
 from cfb.crosswalk.superseded import (
     Supersessions,
     load_supersessions,
@@ -34,10 +40,14 @@ from cfb.errors import UnmappedTeamError
 
 __all__ = [
     "Crosswalk",
+    "Orientation",
+    "Orientations",
     "Supersessions",
     "crosswalk_path",
     "load",
+    "load_orientations",
     "load_supersessions",
+    "orientations_path",
     "supersessions_path",
 ]
 

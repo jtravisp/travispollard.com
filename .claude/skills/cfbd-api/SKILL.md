@@ -10,12 +10,11 @@ Base URL: `https://api.collegefootballdata.com`. Docs at
 Captured 2026-08-28; the vendor moves things, so treat everything below as needing a re-read if a
 call starts behaving oddly.
 
-## The scheme is HTTPS, and that is not a contradiction
+## The scheme is HTTPS, always
 
-Sagarin is pinned to HTTP because the site 302s HTTPS down to HTTP and a client that upgrades
-loops forever (see the `sagarin-format` skill). **That rule is about Sagarin and nothing else.**
-CFBD is a normal modern JSON API over TLS. Do not carry the HTTP pin across; a bearer token over
-plaintext HTTP would put the credential on the wire.
+Sagarin's scheme is whatever that site serves and has changed before (see the `sagarin-format`
+skill). **That is about Sagarin and nothing else.** CFBD is a normal modern JSON API over TLS, and
+a bearer token over plaintext HTTP would put the credential on the wire.
 
 ## Authentication
 

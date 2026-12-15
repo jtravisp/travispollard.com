@@ -43,7 +43,14 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from cfb.crosswalk import Crosswalk, Supersessions, load_supersessions
+from cfb.crosswalk import (
+    Crosswalk,
+    Orientation,
+    Orientations,
+    Supersessions,
+    load_orientations,
+    load_supersessions,
+)
 from cfb.crosswalk import load as load_crosswalk
 from cfb.elo import SCHEMA_VERSION
 from cfb.errors import ReplayError, UnscoredGameError
@@ -176,6 +183,12 @@ class ScoredGame(BaseModel):
     #: record quietly renumbering its own history -- and it is the only trace in
     #: the published document that a human assertion was involved in the join.
     superseded_cfbd_game_id: int | None = None
+    #: True when CFBD exchanged home and away after the forecast, so this row is
+    #: the stored forecast re-expressed from the real home side
+    #: (``crosswalk.orientation``). Here for the reason above: a reader comparing
+    #: this row with ``predictions/`` finds the signs flipped and needs to know
+    #: why.
+    home_away_corrected: bool = False
     kickoff: datetime
     home: str = Field(min_length=1)
     away: str = Field(min_length=1)
@@ -284,6 +297,7 @@ def score_week(
     crosswalk: Crosswalk | None = None,
     crosswalk_dir: Path | None = None,
     supersessions: Supersessions | None = None,
+    orientations: Orientations | None = None,
 ) -> ScoredWeek:
     """Grade one week. Raises on any of §5.2's three join failures.
 
@@ -341,6 +355,12 @@ def score_week(
         supersessions
         if supersessions is not None
         else load_supersessions(predictions.season, data_dir=crosswalk_dir)
+    )
+
+    corrections = (
+        orientations
+        if orientations is not None
+        else load_orientations(predictions.season, data_dir=crosswalk_dir)
     )
 
     chosen: dict[int, tuple[PredictedGame, datetime]] = {}
@@ -414,10 +434,14 @@ def score_week(
             unplayed += 1
             continue
 
-        _refuse_mismatched_teams(prediction, outcome, resolver)
+        graded = _reorient(prediction, corrections.get(outcome.id))
+        _refuse_mismatched_teams(graded, outcome, resolver)
         scored.append(
-            _score_game(prediction, outcome).model_copy(
-                update={"forecast_generated_at": written_at[prediction.cfbd_game_id]}
+            _score_game(graded, outcome).model_copy(
+                update={
+                    "forecast_generated_at": written_at[prediction.cfbd_game_id],
+                    "home_away_corrected": graded is not prediction,
+                }
             )
         )
 
@@ -610,6 +634,41 @@ def _refuse_unpredicted_results(
     )
 
 
+def _reorient(prediction: PredictedGame, entry: Orientation | None) -> PredictedGame:
+    """The stored forecast seen from the side that was really at home.
+
+    Returns the same object when nothing is recorded, or when this generation
+    already had the teams right -- a regenerate after the vendor's correction
+    needs no help, and flipping it would create the very error being fixed.
+    """
+    if entry is None or (prediction.home, prediction.away) != (entry.away, entry.home):
+        return prediction
+
+    line, sagarin = prediction.market_line, prediction.sagarin_predictor_margin
+    return prediction.model_copy(
+        update={
+            "home": entry.home,
+            "away": entry.away,
+            "forecasts": {
+                name: made.model_copy(
+                    update={
+                        "predicted_margin": -made.predicted_margin,
+                        "win_probability": 1 - made.win_probability,
+                        "elo_home": made.elo_away,
+                        "elo_away": made.elo_home,
+                    }
+                )
+                for name, made in prediction.forecasts.items()
+            },
+            # Not negated with the rest: the line has its own provenance.
+            "market_line": (
+                line if line is None or entry.line_home == entry.home else -line
+            ),
+            "sagarin_predictor_margin": None if sagarin is None else -sagarin,
+        }
+    )
+
+
 def _refuse_mismatched_teams(
     prediction: PredictedGame, outcome: RawGame, resolver: Crosswalk
 ) -> None:
@@ -645,7 +704,9 @@ def _refuse_mismatched_teams(
         f"  result:     {away} at {home}  (CFBD: {outcome.away_team!r} at "
         f"{outcome.home_team!r})"
         f"{note}\n"
-        f"One of the two is wrong and this cannot tell which (SPEC-phase1 5.2)."
+        f"One of the two is wrong and this cannot tell which (SPEC-phase1 5.2). If raw/ "
+        f"shows CFBD exchanged the teams after the forecast, record it in "
+        f"data/crosswalk/games-reoriented-{outcome.season}.yaml."
     )
 
 

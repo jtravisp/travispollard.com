@@ -51,7 +51,8 @@ FIXTURES = Path(__file__).parent / "fixtures"
 # fetcher that decoded and re-encoded anywhere along the way would corrupt it.
 PAGE = b"FINAL 2026 COLLEGE FOOTBALL \x92 CONFERENCE AVERAGES \r\n Hawai\x92i"
 
-HTTPS_URL = "https://sagarin.com/sports/cfsend.htm"
+#: The scheme the site stopped serving in 2026-12; any move off the pin must raise.
+OTHER_SCHEME_URL = "http://sagarin.com/sports/cfsend.htm"
 
 #: SPEC 4.1: three requests at worst, the initial one plus two retries.
 LADDER = [2, 8]
@@ -135,13 +136,13 @@ TRANSIENT_IDS = list(TRANSIENT)
 # --- the pinned URL ------------------------------------------------------------
 
 
-def test_fetches_the_pinned_http_url(recorder, sleeps):
+def test_fetches_the_pinned_https_url(recorder, sleeps):
     transport, requests = recorder(responder(ok()))
 
     fetch_page(transport=transport, sleep=sleeps.append)
 
     assert [str(request.url) for request in requests] == [SOURCE_URL]
-    assert requests[0].url.scheme == "http"
+    assert requests[0].url.scheme == "https"
 
 
 def test_returns_the_response_bytes_verbatim(recorder, sleeps):
@@ -170,22 +171,22 @@ def test_timeout_is_thirty_seconds_connect_and_read(recorder, sleeps):
     assert timeout["read"] == 30
 
 
-# --- the HTTPS redirect --------------------------------------------------------
+# --- a scheme redirect ---------------------------------------------------------
 
 
 @pytest.mark.parametrize("status", [301, 302, 303, 307, 308])
-def test_a_redirect_to_https_raises_rather_than_being_followed(recorder, sleeps, status):
-    # The trap this guards: sagarin.com 302s HTTPS back to HTTP, so a client that
-    # upgrades the scheme ping-pongs until it exhausts its redirect limit. The
-    # https branch answers with a plausible 200 on purpose -- a fetcher that
+def test_a_redirect_to_the_other_scheme_raises_rather_than_being_followed(recorder, sleeps, status):
+    # The trap this guards: sagarin.com has redirected HTTPS to HTTP and, since
+    # 2026-12, HTTP to HTTPS. Following either hides the change or loops. The
+    # other-scheme branch answers with a plausible 200 on purpose -- a fetcher that
     # followed the redirect would return `sentinel` and quietly pass a weaker
     # test that only checked "some bytes came back".
-    sentinel = b"this page was reached over https"
+    sentinel = b"this page was reached over the other scheme"
 
     def handler(request: httpx.Request) -> httpx.Response:
-        if request.url.scheme == "https":
+        if request.url.scheme == "http":
             return httpx.Response(200, content=sentinel)
-        return httpx.Response(status, headers={"Location": HTTPS_URL})
+        return httpx.Response(status, headers={"Location": OTHER_SCHEME_URL})
 
     transport, requests = recorder(handler)
 
@@ -196,7 +197,8 @@ def test_a_redirect_to_https_raises_rather_than_being_followed(recorder, sleeps,
 
 
 def test_a_redirect_is_not_retried(recorder, sleeps):
-    transport, requests = recorder(responder(httpx.Response(302, headers={"Location": HTTPS_URL})))
+    moved = httpx.Response(302, headers={"Location": OTHER_SCHEME_URL})
+    transport, requests = recorder(responder(moved))
 
     with pytest.raises(FetchError):
         fetch_page(transport=transport, sleep=sleeps.append)

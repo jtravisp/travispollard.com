@@ -46,7 +46,11 @@ terraform -chdir=terraform plan  # infra
   if you ever see the raw traceback again, an optional import somewhere lost its
   `errors.optional_import` wrapper.
 - CFBD free tier is 1,000 calls/month. Sync incrementally, back off on 429, and never call it from a test.
-- Sagarin's page 302s HTTPS to HTTP. Pin the scheme or the fetch loops forever.
+- Sagarin's page is pinned to HTTPS and redirects are refused. It served HTTP only until late 2026-11
+  and reversed by 2026-12-02; if it moves again the fetch goes red naming the new location.
+- CFBD can exchange home and away under an unchanged game id. `cfb score` refuses the game until it is
+  recorded in `data/crosswalk/games-reoriented-<season>.yaml`. Check the stored line's own capture
+  before filling in `line_home`: the line may already be the right way round.
 - Tests use fixtures in `tests/fixtures/`. No network calls in tests, ever.
 
 ## AWS: set `AWS_PROFILE` in every shell
